@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Detetive de Código - 7º Ano</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #1e1e1e; color: white; text-align: center; padding: 20px; }
+        .container { max-width: 800px; margin: 0 auto; background: #2d2d2d; padding: 30px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        h1 { color: #4ec9b0; margin-bottom: 10px; }
+        .description { color: #cccccc; margin-bottom: 20px; font-style: italic; }
+        
+        /* Área do Código */
+        #code-display {
+            background-color: #000;
+            color: #dcdcdc;
+            padding: 20px;
+            border-radius: 10px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 18px;
+            text-align: left;
+            margin: 20px 0;
+            border-left: 5px solid #007acc;
+            line-height: 1.5;
+            min-height: 120px;
+        }
+        .keyword { color: #569cd6; }
+        .string { color: #ce9178; }
+        .comment { color: #6a9955; }
+
+        /* Botões de Categoria */
+        .options { display: flex; justify-content: space-around; gap: 10px; margin-top: 20px; }
+        .btn-option {
+            flex: 1; padding: 15px; font-size: 16px; font-weight: bold; cursor: pointer; border: none; border-radius: 8px;
+            transition: 0.3s; color: white;
+        }
+        .btn-syntax { background-color: #e74c3c; } /* Vermelho */
+        .btn-runtime { background-color: #f39c12; } /* Laranja */
+        .btn-logic { background-color: #3498db; } /* Azul */
+        .btn-option:hover { transform: scale(1.05); filter: brightness(1.2); }
+
+        /* Feedback */
+        #feedback {
+            margin-top: 20px; padding: 15px; border-radius: 10px; font-weight: bold; min-height: 50px;
+            display: none;
+        }
+        .correct { background-color: #27ae60; color: white; }
+        .wrong { background-color: #c0392b; color: white; }
+
+        #score-board { font-size: 20px; margin-top: 20px; color: #f1c40f; }
+        .btn-next {
+            display: none; margin: 20px auto; padding: 10px 30px; background-color: #fff; color: #000;
+            border: none; border-radius: 5px; cursor: pointer; font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🕵️‍♂️ Detetive de Código</h1>
+    <p class="description">Analise o programa abaixo e identifique o tipo de erro!</p>
+
+    <div id="code-display"></div>
+
+    <div class="options">
+        <button class="btn-option btn-syntax" onclick="checkAnswer('sintaxe')">Erro de SINTAXE<br><small>(Escrita errada)</small></button>
+        <button class="btn-option btn-runtime" onclick="checkAnswer('execucao')">Erro de EXECUÇÃO<br><small>(Quebra no meio)</small></button>
+        <button class="btn-option btn-logic" onclick="checkAnswer('logica')">Erro de LÓGICA<br><small>(Resultado errado)</small></button>
+    </div>
+
+    <div id="feedback"></div>
+    <div id="score-board">Pontuação: <span id="points">0</span></div>
+    
+    <button id="next-btn" class="btn-next" onclick="nextLevel()">PRÓXIMO CASO ➡️</button>
+</div>
+
+<script>
+    const levels = [
+        {
+            code: `<span class="keyword">faca</span> soma(a, b) {<br>&nbsp;&nbsp;<span class="keyword">retorne</span> a + b<br>}<br><br><span class="keyword">printe</span>(soma(5, 5)) <span class="comment">// Erro: comando é "print"</span>`,
+            correct: 'sintaxe',
+            explanation: "❌ Erro de SINTAXE! O computador não entende o comando 'printe'. É como um erro de português."
+        },
+        {
+            code: `<span class="keyword">var</span> x = 10<br><span class="keyword">var</span> y = 0<br><span class="keyword">var</span> resultado = x / y<br><br><span class="keyword">print</span>(resultado)`,
+            correct: 'execucao',
+            explanation: "❌ Erro de EXECUÇÃO! O programa começou bem, mas parou (travou) porque é impossível dividir por zero."
+        },
+        {
+            code: `<span class="keyword">var</span> preco = 100<br><span class="keyword">var</span> desconto = 10<br><span class="comment">// O objetivo era dar desconto</span><br><span class="keyword">var</span> final = preco + desconto<br><br><span class="keyword">print</span>(final) <span class="comment">// Resultado deu 110</span>`,
+            correct: 'logica',
+            explanation: "❌ Erro de LÓGICA! O programa funciona sem travar, mas somou em vez de subtrair. O resultado está errado!"
+        },
+        {
+            code: `<span class="keyword">se</span> (idade >= 18) {<br>&nbsp;&nbsp;<span class="keyword">print</span>(<span class="string">"Maior de idade"</span>)<br><span class="comment">// Esqueceu de fechar a chave "}"</span>`,
+            correct: 'sintaxe',
+            explanation: "❌ Erro de SINTAXE! Faltou fechar o bloco com '}'. O computador fica confuso sem o fechamento."
+        },
+        {
+            code: `<span class="keyword">var</span> lista = [10, 20, 30]<br><span class="keyword">print</span>(lista[10]) <span class="comment">// A lista só vai até o índice 2</span>`,
+            correct: 'execucao',
+            explanation: "❌ Erro de EXECUÇÃO (Runtime)! Você tentou acessar uma posição que não existe na lista, fazendo o programa 'quebrar'."
+        }
+    ];
+
+    let currentLevel = 0;
+    let score = 0;
+
+    function loadLevel() {
+        document.getElementById('code-display').innerHTML = levels[currentLevel].code;
+        document.getElementById('feedback').style.display = 'none';
+        document.getElementById('next-btn').style.display = 'none';
+        document.querySelectorAll('.btn-option').forEach(btn => btn.disabled = false);
+    }
+
+    function checkAnswer(answer) {
+        const feedback = document.getElementById('feedback');
+        const nextBtn = document.getElementById('next-btn');
+        const pointsDisplay = document.getElementById('points');
+        
+        document.querySelectorAll('.btn-option').forEach(btn => btn.disabled = true);
+        
+        if (answer === levels[currentLevel].correct) {
+            score += 10;
+            feedback.innerHTML = "✅ ACERTOU! " + levels[currentLevel].explanation;
+            feedback.className = 'correct';
+        } else {
+            feedback.innerHTML = "😅 QUASE! " + levels[currentLevel].explanation;
+            feedback.className = 'wrong';
+        }
+        
+        feedback.style.display = 'block';
+        nextBtn.style.display = 'block';
+        pointsDisplay.innerText = score;
+    }
+
+    function nextLevel() {
+        currentLevel++;
+        if (currentLevel < levels.length) {
+            loadLevel();
+        } else {
+            document.querySelector('.container').innerHTML = `<h1>🏆 Missão Cumprida!</h1><p style='font-size:24px'>Você finalizou o treinamento de Depuração.<br>Sua pontuação final: <b>${score} pontos</b></p><button onclick='location.reload()' class='btn-next' style='display:block'>Recomeçar Treino</button>`;
+        }
+    }
+
+    loadLevel();
+</script>
+
+</body>
+</html>
